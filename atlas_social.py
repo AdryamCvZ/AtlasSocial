@@ -1,4 +1,4 @@
-# Panorama Global - Indicadores Sociais e Econômicos dos Países
+# Atlas Social - Indicadores Sociais e Econômicos dos Países
 # Consulta dados do Banco Mundial e compara até 10 países em uma tabela e em gráficos.
 # Requisitos: pip install requests pandas matplotlib
 
@@ -7,6 +7,7 @@
 # ---------------------------------------------------------------
 import unicodedata  # remove os acentos dos nomes digitados
 import requests     # consulta a API do Banco Mundial
+import time         # espera entre as tentativas de consulta
 import pandas as pd # organiza os dados em uma tabela
 import matplotlib.pyplot as plt  # cria os gráficos
 
@@ -114,6 +115,7 @@ PAISES_SIMPLIFICADOS = {
     for nome, codigo in CODIGOS_DOS_PAISES.items()
 }
 
+
 def pedir_paises_ao_usuario():
     """Recebe os países e devolve um dicionário no formato {código: nome}."""
     while True:
@@ -152,38 +154,110 @@ def buscar_indicador(codigo_indicador, codigos_paises):
                 f"{';'.join(codigos_paises)}/indicator/{codigo_indicador}")
     parametros = {"format": "json", "mrnev": 1, "per_page": 100}
 
-    resposta = requests.get(endereco, params=parametros, timeout=30)
-    resposta.raise_for_status()  # interrompe a consulta se a API retornar erro HTTP
-    registros = resposta.json()[1] or []  # a posição 1 contém os dados dos países
+    # A API pode demorar para responder. Por isso, tentamos até 3 vezes.
+    for tentativa in range(1, 4):
+        try:
+            # 10 segundos para conectar e até 90 segundos para receber os dados.
+            resposta = requests.get(endereco, params=parametros,
+                                    timeout=(10, 90))
+            resposta.raise_for_status()
 
-    # Organiza a resposta no formato: código do país -> valor encontrado.
-    return {r["countryiso3code"]: r["value"] for r in registros}
+            dados = resposta.json()
+
+            # Confere se a API devolveu a estrutura JSON esperada.
+            if not isinstance(dados, list) or len(dados) < 2:
+                raise ValueError("A API retornou uma resposta em formato inesperado.")
+
+            registros = dados[1] or []  # a posição 1 contém os dados dos países
+            if not isinstance(registros, list):
+                raise ValueError("A lista de registros retornada pela API é inválida.")
+
+            # Organiza a resposta no formato: código do país -> valor encontrado.
+            return {
+                registro["countryiso3code"]: registro.get("value")
+                for registro in registros
+                if registro.get("countryiso3code")
+            }
+
+        except requests.RequestException:
+            # Se ainda houver tentativas, espera um pouco antes de consultar de novo.
+            if tentativa < 3:
+                espera = tentativa * 3
+                print(f"A consulta falhou. Nova tentativa em {espera}s "
+                      f"({tentativa + 1}/3)...")
+                time.sleep(espera)
+            else:
+                # Depois da última tentativa, o montar_tabela() pula este indicador.
+                raise
 
 # ---------------------------------------------------------------
 # Tabela com os indicadores
 # ---------------------------------------------------------------
 def montar_tabela(paises_escolhidos):
     colunas = {}
-    for codigo, nome in INDICADORES.items():
-        print(f"Buscando: {nome}...")
-        colunas[nome] = buscar_indicador(codigo, paises_escolhidos.keys())
 
-    # Mantém todos os países escolhidos, mesmo quando algum indicador não tiver valor.
+    # Cada indicador é consultado separadamente.
+    # Se um deles falhar, o programa avisa e continua com o próximo.
+    for codigo, nome in INDICADORES.items():
+        print(f"\nBuscando: {nome}...")
+
+        try:
+            valores = buscar_indicador(codigo, paises_escolhidos.keys())
+        except requests.RequestException as erro:
+            print(f"Não foi possível consultar '{nome}'. Indicador ignorado.")
+            print(f"Detalhes: {erro}\n")
+            continue
+        except (ValueError, KeyError, TypeError) as erro:
+            # Também ignora respostas que chegaram, mas vieram em formato inválido.
+            print(f"A resposta de '{nome}' não pôde ser utilizada. Indicador ignorado.")
+            print(f"Detalhes: {erro}\n")
+            continue
+
+        # Se nenhum país tiver valor, não adianta criar uma coluna vazia.
+        if not any(valor is not None for valor in valores.values()):
+            print(f"Não há dados disponíveis para '{nome}'. Indicador ignorado.\n")
+            continue
+
+        colunas[nome] = valores
+        print(f"Indicador carregado: {nome}")
+
+    # Se todos os indicadores falharem, devolve uma tabela vazia.
+    if not colunas:
+        return pd.DataFrame(index=paises_escolhidos.keys())
+
+    # Mantém todos os países escolhidos; onde não houver valor, aparece NaN.
     tabela = pd.DataFrame(colunas, index=paises_escolhidos.keys())
     tabela.rename(index=paises_escolhidos, inplace=True)
-    tabela["População (milhões)"] /= 1_000_000  # transforma a população em milhões
+
+    # Só divide se a consulta de população tiver sido concluída.
+    if "População (milhões)" in tabela.columns:
+        tabela["População (milhões)"] /= 1_000_000
+
     return tabela
 
 # ---------------------------------------------------------------
 # Gráficos
 # ---------------------------------------------------------------
 def mostrar_graficos(tabela):
-    figura, graficos = plt.subplots(2, 3, figsize=(18, 9))
+    quantidade = len(tabela.columns)
+    colunas = min(3, quantidade)  # no máximo 3 gráficos por linha
+    linhas = (quantidade + colunas - 1) // colunas
+
+    # A quantidade de gráficos se ajusta aos indicadores que foram consultados.
+    figura, graficos = plt.subplots(linhas, colunas,
+                                    figsize=(6 * colunas, 4.5 * linhas),
+                                    squeeze=False)
+
     for grafico, indicador in zip(graficos.flat, tabela.columns):
         grafico.bar(tabela.index, tabela[indicador], color="steelblue")
         grafico.set_title(indicador)
         grafico.tick_params(axis="x", rotation=50)
-    figura.suptitle("Indicadores Sociais e Econômicos dos Países (Banco Mundial)",
+
+    # Esconde os espaços que sobrarem quando houver menos de 3 ou 6 indicadores.
+    for grafico in graficos.flat[quantidade:]:
+        grafico.set_visible(False)
+
+    figura.suptitle("Atlas Social - Indicadores Sociais e Econômicos (Banco Mundial)",
                     fontsize=16)
     plt.tight_layout()
     plt.show()
@@ -193,12 +267,22 @@ def mostrar_graficos(tabela):
 # ---------------------------------------------------------------
 def main():
     paises_escolhidos = pedir_paises_ao_usuario()
+
+    # Cada indicador é tratado separadamente. Se todos falharem,
+    # não há tabela nem gráficos para mostrar.
     tabela = montar_tabela(paises_escolhidos)
+    if tabela.empty or len(tabela.columns) == 0:
+        print("\nNenhum indicador pôde ser consultado no Banco Mundial.")
+        print("Confira sua conexão com a internet e tente novamente.")
+        return
 
     # Ajusta a exibição para o terminal mostrar todas as colunas.
     pd.set_option("display.max_columns", None)
     pd.set_option("display.width", 200)
-    print("\n", tabela.round(2))
+    print("\nIndicadores disponíveis:\n")
+    print(tabela.round(2))
+
+    # Mostra somente os gráficos dos indicadores que foram consultados.
     mostrar_graficos(tabela)
 
 
