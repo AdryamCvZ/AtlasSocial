@@ -10,7 +10,7 @@ O programa consulta os indicadores separadamente. Caso algum deles não possa se
 - **Integrantes:**
   - `Adryam Magri Vital Freitas - 312312`
   - `Guilherme Lins de Albuquerque - 312346`
-- **Vídeo de apresentação:** `[Vídeo Apresentação]` (Em desenvolvimento)
+- **Vídeo de apresentação:** [Assistir ao vídeo de apresentação](https://drive.google.com/file/d/1VnbKj6k29ZB1UQgdFyPRRHGXqd9cY5wt/view?usp=sharing)
 - **Repositório no GitHub:** https://github.com/AdryamCvZ/AtlasSocial
 
 ## Funcionalidades
