@@ -9,7 +9,6 @@ O **Atlas Social** é um programa desenvolvido em Python que consulta dados do B
   - `Adryam Magri Vital Freitas - 312312`
   - `Guilherme Lins de Albuquerque - 312346`
 - **Vídeo de apresentação:** `[Vídeo Apresentação]` (Em desenvolvimento)
-- **Repositório no GitHub:** `[Link do Repositório](https://github.com/AdryamCvZ/AtlasSocial)`
 
 ## Funcionalidades
 
@@ -25,23 +24,25 @@ O **Atlas Social** é um programa desenvolvido em Python que consulta dados do B
 
 ## Indicadores consultados
 
-| Indicador | Unidade / descrição |
-|---|---|
-| População | Milhões de habitantes |
-| Expectativa de vida | Anos |
-| Gasto em educação | Percentual do PIB |
-| PIB per capita | Dólares americanos (US$) |
-| Desemprego | Percentual da força de trabalho |
-| Acesso à eletricidade | Percentual da população |
+
+| Indicador              | Unidade / descrição            |
+| ---------------------- | -------------------------------- |
+| População            | Milhões de habitantes           |
+| Expectativa de vida    | Anos                             |
+| Gasto em educação    | Percentual do PIB                |
+| PIB per capita         | Dólares americanos (US$)        |
+| Desemprego             | Percentual da força de trabalho |
+| Acesso à eletricidade | Percentual da população        |
 
 ## Bibliotecas utilizadas
 
-| Biblioteca | Para que é utilizada |
-|---|---|
+
+| Biblioteca    | Para que é utilizada                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------- |
 | `unicodedata` | Padroniza os nomes digitados, removendo os acentos. Faz parte da biblioteca padrão do Python. |
-| `requests` | Envia as requisições HTTP para consultar a API do Banco Mundial. |
-| `pandas` | Organiza os resultados em um `DataFrame`, com países nas linhas e indicadores nas colunas. |
-| `matplotlib` | Cria e exibe os gráficos de barras. |
+| `requests`    | Envia as requisições HTTP para consultar a API do Banco Mundial.                             |
+| `pandas`      | Organiza os resultados em um`DataFrame`, com países nas linhas e indicadores nas colunas.     |
+| `matplotlib`  | Cria e exibe os gráficos de barras.                                                           |
 
 ## Requisitos
 
@@ -55,25 +56,21 @@ O **Atlas Social** é um programa desenvolvido em Python que consulta dados do B
    ```bash
    git clone https://github.com/AdryamCvZ/AtlasSocial
    ```
-
 2. Entre na pasta do projeto:
 
    ```bash
    cd AtlasSocial
    ```
-
 3. Instale as bibliotecas necessárias:
 
    ```bash
    python -m pip install requests pandas matplotlib
    ```
-
 4. Execute o programa:
 
    ```bash
-   python indicadores_paises.py
+   python atlas_social.py
    ```
-
 5. Quando o terminal solicitar, digite os países separados por vírgula. Exemplo:
 
    ```text
